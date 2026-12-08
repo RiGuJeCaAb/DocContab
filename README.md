@@ -20,6 +20,8 @@ A autenticação é própria da aplicação, sem Microsoft Entra ID, por regra d
 dataverse/
   schema.md     Especificação das sete tabelas: colunas, escolhas, relações e chaves alternativas
   modelo.js     Script idempotente que cria o editor, a solução e as tabelas pela Web API
+docs/
+  sharepoint.md Site, biblioteca e estrutura de pastas dos ficheiros
 ```
 
 ## Criar ou atualizar o modelo de dados
