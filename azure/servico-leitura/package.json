@@ -1,0 +1,18 @@
+{
+  "name": "doccontab-servico-leitura",
+  "version": "1.0.0",
+  "description": "DocContab · leitura automática de documentos: código QR da AT, ATCUD no texto do PDF e hash SHA-256 do ficheiro (Azure App Service, Node.js)",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/leitura.test.js test/servidor.test.js"
+  },
+  "dependencies": {
+    "jpeg-js": "^0.4.4",
+    "jsqr": "^1.4.0",
+    "pdfjs-dist": "^4.10.38",
+    "pngjs": "^7.0.0"
+  }
+}
