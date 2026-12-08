@@ -27,6 +27,8 @@ O serviço de hash das palavras-passe (`dac2627-hash-2060`) não tem dependênci
 
 ## Publicar (Cloud Shell, Bash)
 
+Os comandos são de Bash. Se a Cloud Shell abrir em PowerShell (o símbolo começa por `PS`), escreve-se `bash` antes de colar o bloco: em PowerShell a forma `RG=rg-dac2627` não define variáveis, e todos os comandos `az` param por falta do grupo de recursos (aconteceu a 8/12/2026, sem criar nada).
+
 O plano `plan-dac2627` (Linux, F1) e o grupo de recursos `rg-dac2627` já existem, porque são os do serviço de hash. A instalação das dependências é feita pelo próprio App Service durante a publicação (`SCM_DO_BUILD_DURING_DEPLOYMENT`), e o `.npmrc` deixa de fora a dependência opcional nativa do pdf.js, que o serviço não usa.
 
 ```bash
