@@ -29,6 +29,22 @@ A referência do conector SharePoint indica ficheiros até 100 MB e um máximo d
 
 Os ensaios 1 a 4 fazem-se sem app. Os ensaios 5 a 7 precisam de um ecrã de ensaio numa aplicação de tela da prova, com um controlo de anexos que chama o fluxo. Esse ecrã é preparado a seguir.
 
+## Resultados (8/12/2026)
+
+**Ensaio 1, envio pelo designer, positivo.** O Ricardo testou o DocContabPoC_Enviar com um PDF de 293 721 bytes. O ficheiro ficou em `999999990 - Cliente Teste/2026/12/FT/1 Recebido` com o mesmo tamanho que o Dataverse registou, e a ação Criar ficheiro criou sozinha as quatro pastas intermédias que faltavam. O identificador devolvido pelo SharePoint é o caminho do ficheiro codificado duas vezes, e o ID do item foi 6. A numeração automática da tabela de ensaio começou em `PRV-1000`, porque o Dataverse começa as sequências em 1000 quando não se define a semente.
+
+**Ensaio 2, movimento entre estados, positivo.** O estado passou por Em validação, Validado, Arquivado e outra vez Em validação. O ficheiro acompanhou cada mudança e o caminho gravado no Dataverse ficou sempre certo. Cada execução do Mover levou cerca de 12 segundos, 11 dos quais na ação Mover ficheiro, que é assíncrona no SharePoint. Na volta a uma pasta que já existia, a ação Criar nova pasta terminou com êxito em 0,2 segundos, o que confirma que pode ser chamada sempre, sem verificar antes se a pasta existe.
+
+**Ensaio 3, movimento falhado, positivo depois de uma correção.** Com o ficheiro renomeado diretamente no SharePoint, a mudança de estado deixou a sincronização em Falhou, o caminho gravado ficou intacto e o ficheiro não se perdeu. A primeira versão do tratamento de erro gravava o resultado inteiro do bloco Tentar, cortado aos 3900 carateres, e o corte deixava de fora a ação que tinha falhado. O fluxo passou a filtrar as ações falhadas e a gravar só o nome e a mensagem de cada uma, e a repetição do ensaio gravou «Mover_ficheiro: Failed to verify the existence of source object… The system cannot find the file specified». Com o nome original reposto, voltar a gravar o mesmo estado disparou outra vez o fluxo e o ficheiro chegou à pasta certa, com a sincronização reposta e o erro limpo.
+
+### O que os resultados decidem para o DocContab
+
+- O identificador de ficheiro do conector depende do caminho. Um ficheiro renomeado ou movido à mão no SharePoint parte a referência guardada no Dataverse. O DocContab passa a guardar também o ID do item da biblioteca, que não muda, e o fluxo de movimento lê o caminho atual a partir desse ID antes de mover. A biblioteca deve ainda limitar a edição manual ao gabinete, para que os movimentos sejam feitos só pelos fluxos.
+- O reprocessamento de um movimento falhado é voltar a gravar o estado atual, porque o gatilho do Dataverse dispara mesmo quando o valor não muda. Um botão Reprocessar na app basta para isso.
+- O tratamento de erro grava só as mensagens das ações falhadas, nunca o resultado inteiro do bloco.
+- A numeração automática do Documento precisa de uma semente, para começar em `DOC-000001` e não em `DOC-001000`.
+- Com cerca de 12 segundos por movimento, a app não espera pelo movimento. Mostra o estado novo de imediato, marca a sincronização como Pendente e atualiza quando o fluxo termina.
+
 ## Fora da prova, por agora
 
 O hash SHA-256 do ficheiro, previsto no modelo, não tem expressão nativa no Power Automate. Fica por decidir se é calculado pelo serviço de hash do App Service (uma operação nova) ou de outra forma. O OneDrive entra na comparação com um fluxo igual ao do SharePoint, mas a ligação OneDrive que existe no ambiente é da conta da Câmara, e é preciso uma ligação nova com a conta da escola.

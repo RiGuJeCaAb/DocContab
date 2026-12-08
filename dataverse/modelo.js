@@ -201,7 +201,17 @@ await chave('dcont_periodo', 'dcont_chave_periodo_anomes', 'Ano e mês únicos',
 await chave('dcont_documento', 'dcont_chave_documento_atcud', 'NIF do emitente e ATCUD únicos', ['dcont_nifemitente', 'dcont_atcud']);
 await chave('dcont_dadosfiscais', 'dcont_chave_dadosfiscais_documento', 'Um registo por documento', ['dcont_documento']);
 
-// 5 · Publicar
+// 5 · Semente da numeração automática: sem ela o Dataverse começa em 1000 (DOC-001000). Só em tabelas ainda vazias,
+// porque uma semente abaixo dos números já usados repetiria referências. Não chamar GetNextAutoNumberValue para confirmar:
+// a 8/12/2026, logo a seguir à semente 1, devolveu 2.
+for (const e of ['dcont_documento', 'dcont_excecao', 'dcont_logatividade']) {
+  const set = (await ler(`EntityDefinitions(LogicalName='${e}')?$select=EntitySetName`)).EntitySetName;
+  if ((await ler(`${set}?$select=dcont_referencia&$top=1`)).value.length) { log.push('semente mantida ' + e + ' (já tem registos)'); continue; }
+  await chamar('POST', 'SetAutoNumberSeed', { EntityName: e, AttributeName: 'dcont_referencia', Value: 1 }, HSemSol);
+  log.push('semente 1 ' + e);
+}
+
+// 6 · Publicar
 const ents = Object.keys(colunas).map((e) => `<entity>${e}</entity>`).join('');
 await chamar('POST', 'PublishXml', { ParameterXml: `<importexportxml><entities>${ents}</entities></importexportxml>` });
 log.push('publicado');

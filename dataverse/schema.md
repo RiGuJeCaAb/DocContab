@@ -46,7 +46,8 @@ O período contabilístico mensal. Não depende da data do documento: uma fatura
 
 O centro do modelo. Todas as contagens do ecrã de estatísticas e todas as verificações de duplicados fazem-se sobre estas colunas, no Dataverse, e não na app.
 
-- `dcont_referencia` (nome principal, numeração automática `DOC-{SEQNUM:6}`): o identificador interno, usado no nome do ficheiro quando o documento não tem ATCUD.
+- `dcont_referencia` (nome principal, numeração automática `DOC-{SEQNUM:6}`): o identificador interno, usado no nome do ficheiro quando o documento não tem ATCUD. A semente da sequência foi posta em 1 a 8/12/2026, tal como na Exceção e no Registo de atividade, porque sem ela o Dataverse começa em 1000 (a prova de conceito começou em `PRV-1000`).
+- `dcont_iditemsharepoint` (inteiro, a acrescentar no incremento 2): o ID do item na biblioteca. Ao contrário do identificador de ficheiro, que é o caminho codificado, não muda quando o ficheiro é renomeado ou movido, e é por ele que o fluxo de movimento encontra o ficheiro (resultado do ensaio 3 da prova de conceito).
 - `dcont_entidade` (pesquisa para Entidade, obrigatória, a eliminação da entidade fica impedida enquanto tiver documentos).
 - `dcont_periodo` (pesquisa para Período, eliminação impedida).
 - `dcont_submetidopor` e `dcont_validadopor` (pesquisas para Utilizador).

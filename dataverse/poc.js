@@ -184,13 +184,20 @@ const mover = def(
         }, { Mover_ficheiro: ['Succeeded'] }),
       },
     },
+    // Grava só o nome e a mensagem de cada ação que falhou. No ensaio 3 (8/12/2026), o resultado inteiro do Tentar,
+    // cortado aos 3900 carateres, ficava sem a ação que tinha falhado.
     Tratar_erro: {
       runAfter: { Tentar: ['Failed', 'TimedOut'] }, type: 'Scope',
       actions: {
+        Acoes_falhadas: { runAfter: {}, type: 'Query', inputs: { from: "@result('Tentar')", where: "@equals(item()?['status'], 'Failed')" } },
+        Mensagens_de_erro: {
+          runAfter: { Acoes_falhadas: ['Succeeded'] }, type: 'Select',
+          inputs: { from: "@body('Acoes_falhadas')", select: "@concat(item()?['name'], ': ', coalesce(item()?['error']?['message'], item()?['outputs']?['body']?['message'], item()?['outputs']?['body']?['error']?['message'], item()?['code']))" },
+        },
         Marcar_falha: acao('dv', 'UpdateOnlyRecord', {
           entityName: 'dcont_provaficheiros', recordId: `@${B('dcont_provaficheiroid')}`,
-          'item/dcont_sincronizacao': T + 2, 'item/dcont_erromovimento': "@{take(string(result('Tentar')), 3900)}",
-        }),
+          'item/dcont_sincronizacao': T + 2, 'item/dcont_erromovimento': "@{take(join(body('Mensagens_de_erro'), ' | '), 3900)}",
+        }, { Mensagens_de_erro: ['Succeeded'] }),
       },
     },
   },
