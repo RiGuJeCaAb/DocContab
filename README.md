@@ -20,8 +20,10 @@ A autenticação é própria da aplicação, sem Microsoft Entra ID, por regra d
 dataverse/
   schema.md     Especificação das sete tabelas: colunas, escolhas, relações e chaves alternativas
   modelo.js     Script idempotente que cria o editor, a solução e as tabelas pela Web API
+  poc.js        Solução DocContabPoC: tabela de ensaio e fluxos da prova de conceito dos ficheiros
 docs/
   sharepoint.md Site, biblioteca e estrutura de pastas dos ficheiros
+  poc-ficheiros.md  Prova de conceito do envio de ficheiros: o que existe, limites e ensaios
 ```
 
 ## Criar ou atualizar o modelo de dados

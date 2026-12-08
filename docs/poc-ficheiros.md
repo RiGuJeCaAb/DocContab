@@ -1,0 +1,34 @@
+# Prova de conceito do envio de ficheiros
+
+A prova responde a três perguntas antes do incremento 2. A primeira é se uma aplicação de tela consegue enviar ficheiros de qualquer tipo para a biblioteca SharePoint através de um fluxo, e com que limites de tamanho. A segunda é se o movimento entre as pastas de estado mantém o Dataverse e a pasta coerentes, incluindo quando falha. A terceira é como se compara esta solução com as colunas de ficheiro do Dataverse e com o OneDrive, que é a comparação pedida no enunciado. Do resultado sai o limite de tamanho dos ficheiros que falta nos mockups.
+
+## O que existe no ambiente
+
+Tudo o que é da prova está na solução **DocContabPoC**, criada a 8/12/2026 pelo script `dataverse/poc.js`, com o editor `doccontab`. Apaga-se no fim, com a confirmação do Ricardo, sem deixar nada no modelo definitivo.
+
+- **Tabela «Prova de ficheiro»** (`dcont_provaficheiro`, conjunto `dcont_provaficheiros`): cada linha é um ensaio, com numeração `PRV-0001`. Guarda o armazenamento usado, o estado, a pasta base, o nome, a extensão e o tamanho do ficheiro, o caminho, o identificador e o ID do item no SharePoint, a sincronização e o erro do último movimento. Tem ainda a coluna de ficheiro do Dataverse `dcont_ficheiro`, com o máximo de 128 MB, para a comparação.
+- **Fluxo DocContabPoC_Enviar** (gatilho Power Apps V2): recebe o ficheiro, a pasta base e o nome final, grava o ficheiro em `DocContab/<pasta base>/1 Recebido` com a ação Criar ficheiro e cria a linha do ensaio com o caminho, o identificador e o tamanho devolvidos pelo SharePoint. Responde à app com `resultado`, `mensagem`, `provaid`, `caminho` e `tamanho`.
+- **Fluxo DocContabPoC_Mover** (gatilho Dataverse, alteração da coluna Estado): calcula a pasta do novo estado a partir do caminho atual, garante que a pasta existe (Criar nova pasta), move o ficheiro (Mover ficheiro, com falha em caso de conflito de nomes) e grava o caminho e o identificador novos. Se algo falha, deixa a sincronização em Falhou e guarda o erro.
+- **Referências de ligação** `dcont_doccontabsharepoint` e `dcont_doccontabdataverse`, que pertencem à solução DocContab e foram juntadas à prova.
+
+Na ativação do Mover, a ação Criar nova pasta só foi aceite com o parâmetro `parameters/path`, embora a referência do conector mostre `path`. É o mesmo prefixo que as ações Mover ficheiro usam nos parâmetros do corpo.
+
+## Limites conhecidos à partida
+
+A referência do conector SharePoint indica ficheiros até 100 MB e um máximo de 1000 MB transferidos por ligação em cada intervalo de largura de banda. Do lado da app, o tamanho máximo de um anexo é um valor do próprio controlo de anexos, e as chamadas síncronas de uma app a um fluxo esperam no máximo 120 segundos pela resposta. A prova mede onde está, na prática, o limite mais baixo dos três.
+
+## Ensaios
+
+1. **Envio pelo designer do fluxo.** Testar manualmente o DocContabPoC_Enviar com um PDF pequeno, a pasta base `999999990 - Cliente Teste/2026/12/FT` e o nome `20261125_FT_999999990_TESTE-1.pdf`. Esperado: o ficheiro aparece na pasta `1 Recebido`, as pastas intermédias são criadas pela própria ação Criar ficheiro e a linha do ensaio fica com o caminho e o identificador.
+2. **Movimento entre estados.** Mudar o estado da linha para Em validação, Validado e Arquivado, um de cada vez. Esperado: o ficheiro passa de pasta em pasta e o caminho gravado acompanha-o. A segunda vez que se entra numa pasta já existente confirma o comportamento da ação Criar nova pasta sobre uma pasta que já lá está.
+3. **Movimento falhado.** Renomear o ficheiro à mão no SharePoint e mudar o estado. Esperado: a sincronização fica em Falhou, com o erro guardado, e o ficheiro não se perde.
+4. **Nome repetido.** Enviar outra vez o mesmo nome para a mesma pasta. Serve para ver se a ação Criar ficheiro substitui o ficheiro (criando uma versão nova) ou falha. A resposta decide se a app tem de verificar o duplicado antes de enviar.
+5. **Formatos.** PDF, JPG, PNG, XML (SAF-T), XLSX e DOCX, um de cada. Esperado: todos chegam intactos e abrem no SharePoint.
+6. **Tamanhos.** Ficheiros de 1, 10, 50, 95 e 110 MB, enviados a partir da app. Esperado: falha a partir dos 100 MB do conector, ou antes, se o controlo de anexos ou o tempo de 120 segundos cortarem primeiro. O limite do DocContab fica abaixo do primeiro valor que falhar, com margem.
+7. **Coluna de ficheiro do Dataverse.** O mesmo PDF guardado na coluna `dcont_ficheiro` por um formulário da app, para comparar o esforço de construção, as permissões, a pré-visualização e a descarga com a solução SharePoint.
+
+Os ensaios 1 a 4 fazem-se sem app. Os ensaios 5 a 7 precisam de um ecrã de ensaio numa aplicação de tela da prova, com um controlo de anexos que chama o fluxo. Esse ecrã é preparado a seguir.
+
+## Fora da prova, por agora
+
+O hash SHA-256 do ficheiro, previsto no modelo, não tem expressão nativa no Power Automate. Fica por decidir se é calculado pelo serviço de hash do App Service (uma operação nova) ou de outra forma. O OneDrive entra na comparação com um fluxo igual ao do SharePoint, mas a ligação OneDrive que existe no ambiente é da conta da Câmara, e é preciso uma ligação nova com a conta da escola.
