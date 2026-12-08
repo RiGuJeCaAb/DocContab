@@ -1,0 +1,229 @@
+Screens:
+  scrPocEnsaio:
+    Properties:
+      Fill: =RGBA(245, 247, 250, 1)
+      OnVisible: |-
+        =UpdateContext({locPocMsg: "", locPocErro: false, locPocAEnviar: false})
+    Children:
+      - conPocEcra:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.None
+            Height: =Parent.Height
+            LayoutDirection: =LayoutDirection.Vertical
+            LayoutGap: =12
+            PaddingBottom: =16
+            PaddingLeft: =24
+            PaddingRight: =24
+            PaddingTop: =16
+            Width: =Parent.Width
+          Children:
+            - lblPocTitulo:
+                Control: Label@2.5.1
+                Properties:
+                  FillPortions: =0
+                  FocusedBorderThickness: =2
+                  FontWeight: =FontWeight.Semibold
+                  Height: =40
+                  Size: =18
+                  Text: ="DocContab · Ensaio de ficheiros (prova de conceito)"
+                  Width: =Parent.Width - 48
+            - lblPocAjuda:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  FillPortions: =0
+                  FocusedBorderThickness: =2
+                  Text: ="Escolhe um ficheiro e envia-o para o SharePoint (fluxo DocContabPoC_Enviar, com leitura do código QR) ou grava-o na coluna de ficheiro do Dataverse. O nome no SharePoint leva a data e a hora, para nunca repetir um nome (ensaio 4)."
+                  Width: =Parent.Width - 48
+            - lblPocPasta:
+                Control: Label@2.5.1
+                Properties:
+                  FillPortions: =0
+                  FocusedBorderThickness: =2
+                  Height: =24
+                  Text: ="Pasta base na biblioteca"
+                  Width: =Parent.Width - 48
+            - txtPocPasta:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  AccessibleLabel: ="Pasta base na biblioteca DocContab"
+                  Default: ="999999990 - Cliente Teste/2026/12/FT"
+                  FillPortions: =0
+                  Height: =40
+                  TabIndex: =0
+                  Width: =Min(Parent.Width - 48, 640)
+            - attPocFicheiro:
+                Control: ModernAttachments@1.5.0
+                Properties:
+                  AccessibleLabel: ="Ficheiro a enviar no ensaio"
+                  DisplayMode: =If(locPocAEnviar, DisplayMode.Disabled, DisplayMode.Edit)
+                  DropZoneVisibility: =DropZoneVisibility.Visible
+                  FillPortions: =0
+                  Height: =180
+                  Items: =Blank()
+                  MaxAttachments: =1
+                  MaxAttachmentSize: =110
+                  OnError: |-
+                    =UpdateContext({locPocErro: true, locPocMsg: "Ficheiro recusado pelo controlo: " & Self.LastError.Message})
+                  ShowFooter: =true
+                  Width: =Min(Parent.Width - 48, 640)
+            - conPocBotoes:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  FillPortions: =0
+                  Height: =48
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =12
+                  Width: =Parent.Width - 48
+                Children:
+                  - btnPocSharePoint:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        DisplayMode: =If(locPocAEnviar || attPocFicheiro.IsUploading || IsEmpty(attPocFicheiro.Attachments), DisplayMode.Disabled, DisplayMode.Edit)
+                        Height: =44
+                        OnSelect: |-
+                          =With(
+                              {
+                                  f: First(attPocFicheiro.Attachments),
+                                  t0: Now()
+                              },
+                              With(
+                                  {nome: "ENSAIO_" & Text(t0, "yyyymmdd-hhmmss") & "_" & f.DisplayName},
+                                  UpdateContext({locPocAEnviar: true, locPocErro: false, locPocMsg: "A enviar " & f.DisplayName & " para o SharePoint..."});
+                                  IfError(
+                                      With(
+                                          {r: DocContabPoC_Enviar.Run({name: nome, contentBytes: f.Value}, txtPocPasta.Text, nome)},
+                                          UpdateContext({
+                                              locPocErro: r.resultado <> "ok",
+                                              locPocMsg: r.mensagem & " Caminho: " & r.caminho & ". Tamanho: " & r.tamanho & " bytes. Leitura: " & Coalesce(r.metodo, "sem resposta") & ", ATCUD " & Coalesce(r.atcud, "não lido") & ". Tempo na app: " & Text(DateDiff(t0, Now(), TimeUnit.Milliseconds) / 1000, "0.0") & " s."
+                                          })
+                                      ),
+                                      UpdateContext({locPocErro: true, locPocMsg: "O envio falhou depois de " & Text(DateDiff(t0, Now(), TimeUnit.Milliseconds) / 1000, "0.0") & " s: " & FirstError.Message})
+                                  );
+                                  UpdateContext({locPocAEnviar: false});
+                                  If(!locPocErro, Reset(attPocFicheiro));
+                                  Refresh('Provas de ficheiro')
+                              )
+                          )
+                        TabIndex: =0
+                        Text: ="Enviar para o SharePoint"
+                        Width: =240
+                  - btnPocDataverse:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        DisplayMode: =If(locPocAEnviar || attPocFicheiro.IsUploading || IsEmpty(attPocFicheiro.Attachments), DisplayMode.Disabled, DisplayMode.Edit)
+                        Height: =44
+                        OnSelect: |-
+                          =With(
+                              {
+                                  f: First(attPocFicheiro.Attachments),
+                                  t0: Now()
+                              },
+                              UpdateContext({locPocAEnviar: true, locPocErro: false, locPocMsg: "A gravar " & f.DisplayName & " na coluna de ficheiro do Dataverse..."});
+                              IfError(
+                                  With(
+                                      {
+                                          linha: Patch(
+                                              'Provas de ficheiro',
+                                              Defaults('Provas de ficheiro'),
+                                              {
+                                                  dcont_armazenamento: 'Armazenamento (Provas de ficheiro)'.Dataverse,
+                                                  dcont_nomeficheiro: f.DisplayName,
+                                                  dcont_extensao: Lower(Last(Split(f.DisplayName, ".")).Value)
+                                              }
+                                          )
+                                      },
+                                      Patch(
+                                          'Provas de ficheiro',
+                                          linha,
+                                          {dcont_ficheiro: {FileName: f.DisplayName, Value: f.Value}}
+                                      );
+                                      UpdateContext({locPocMsg: "Gravado no Dataverse como " & linha.dcont_referencia & ". Tempo na app: " & Text(DateDiff(t0, Now(), TimeUnit.Milliseconds) / 1000, "0.0") & " s."})
+                                  ),
+                                  UpdateContext({locPocErro: true, locPocMsg: "A gravação no Dataverse falhou depois de " & Text(DateDiff(t0, Now(), TimeUnit.Milliseconds) / 1000, "0.0") & " s: " & FirstError.Message})
+                              );
+                              UpdateContext({locPocAEnviar: false});
+                              If(!locPocErro, Reset(attPocFicheiro));
+                              Refresh('Provas de ficheiro')
+                          )
+                        TabIndex: =0
+                        Text: ="Gravar no Dataverse"
+                        Width: =240
+            - lblPocResultado:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  Color: =If(locPocErro, RGBA(164, 38, 44, 1), RGBA(16, 124, 16, 1))
+                  FillPortions: =0
+                  FocusedBorderThickness: =2
+                  Text: =locPocMsg
+                  Visible: =!IsBlank(locPocMsg)
+                  Width: =Parent.Width - 48
+            - lblPocUltimos:
+                Control: Label@2.5.1
+                Properties:
+                  FillPortions: =0
+                  FocusedBorderThickness: =2
+                  FontWeight: =FontWeight.Semibold
+                  Height: =32
+                  Text: ="Últimos ensaios"
+                  Width: =Parent.Width - 48
+            - galPocEnsaios:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  AccessibleLabel: ="Últimos ensaios registados"
+                  FillPortions: =1
+                  Items: =FirstN(Sort('Provas de ficheiro', createdon, SortOrder.Descending), 15)
+                  TabIndex: =0
+                  TemplateSize: =56
+                  Width: =Parent.Width - 48
+                Children:
+                  - lblPocLinha1:
+                      Control: Label@2.5.1
+                      Properties:
+                        FontWeight: =FontWeight.Semibold
+                        Height: =26
+                        OnSelect: =Select(Parent)
+                        Text: =ThisItem.dcont_referencia & " · " & ThisItem.dcont_nomeficheiro & " · " & Text(ThisItem.dcont_armazenamento)
+                        Width: =Parent.TemplateWidth - 140
+                        X: =8
+                        Y: =2
+                  - lblPocLinha2:
+                      Control: Label@2.5.1
+                      Properties:
+                        Height: =24
+                        OnSelect: =Select(Parent)
+                        Size: =11
+                        Text: |-
+                          =If(
+                              IsBlank(ThisItem.dcont_ficheiro),
+                              "Leitura: " & Coalesce(Text(ThisItem.dcont_metodoleitura), "—") & " · ATCUD " & Coalesce(ThisItem.dcont_atcud, "—") & " · " & Coalesce(Text(ThisItem.dcont_duracaoleiturams), "—") & " ms · " & Coalesce(Text(ThisItem.dcont_tamanhobytes), "—") & " bytes",
+                              "Ficheiro na coluna do Dataverse: " & ThisItem.dcont_ficheiro.FileName
+                          )
+                        Width: =Parent.TemplateWidth - 140
+                        X: =8
+                        Y: =28
+                  - btnPocDescarregar:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Height: =36
+                        OnSelect: =Download(ThisItem.dcont_ficheiro.Value)
+                        TabIndex: =0
+                        Text: ="Descarregar"
+                        Visible: =!IsBlank(ThisItem.dcont_ficheiro)
+                        Width: =120
+                        X: =Parent.TemplateWidth - 128
+                        Y: =10
+      - lblPocAnuncio:
+          Control: Label@2.5.1
+          Properties:
+            Color: =Color.Transparent
+            Height: =1
+            Live: =Live.Polite
+            Text: =locPocMsg
+            Width: =1

@@ -27,7 +27,13 @@ A referência do conector SharePoint indica ficheiros até 100 MB e um máximo d
 6. **Tamanhos.** Ficheiros de 1, 10, 50, 95 e 110 MB, enviados a partir da app. Esperado: falha a partir dos 100 MB do conector, ou antes, se o controlo de anexos ou o tempo de 120 segundos cortarem primeiro. O limite do DocContab fica abaixo do primeiro valor que falhar, com margem.
 7. **Coluna de ficheiro do Dataverse.** O mesmo PDF guardado na coluna `dcont_ficheiro` por um formulário da app, para comparar o esforço de construção, as permissões, a pré-visualização e a descarga com a solução SharePoint.
 
-Os ensaios 1 a 4 fazem-se sem app. Os ensaios 5 a 7 precisam de um ecrã de ensaio numa aplicação de tela da prova, com um controlo de anexos que chama o fluxo. Esse ecrã é preparado a seguir.
+Os ensaios 1 a 4 fazem-se sem app. Os ensaios 5 a 7 usam o ecrã de ensaio `poc/scrPocEnsaio.pa.yaml`, colado numa aplicação de tela da solução DocContabPoC.
+
+### Ecrã de ensaio
+
+O ecrã tem o controlo de anexos moderno (`ModernAttachments`), solto, fora de qualquer formulário, com um ficheiro de cada vez e um limite de 110 MB, para o ensaio 6 poder passar dos 100 MB do conector. O botão Enviar para o SharePoint chama o DocContabPoC_Enviar com um nome que leva a data e a hora à frente do nome original, para nunca repetir um nome na mesma pasta, e mostra a resposta do fluxo e o tempo visto pela app. O botão Gravar no Dataverse cria uma linha com o armazenamento Dataverse e grava o ficheiro na coluna `dcont_ficheiro`, em dois passos, porque a documentação da Microsoft mostra a gravação do ficheiro num registo que já existe. Por baixo fica a lista dos últimos quinze ensaios, com o método de leitura e o ATCUD, e um botão para descarregar os ficheiros guardados no Dataverse. As fórmulas seguem o exemplo da Microsoft para o controlo moderno ([Attachments modern control](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/modern-controls/modern-control-attachments)), que passa o `Value` do anexo como `contentBytes` e o `DisplayName` como `name`.
+
+Para o montar: em Soluções › DocContabPoC, Novo › Aplicação › Aplicação de tela, com o nome DocContabPoC Ensaio e o formato tablet. No Studio, juntar a tabela Provas de ficheiro em Dados e o fluxo DocContabPoC_Enviar no painel do Power Automate, abrir o ficheiro do ecrã, copiar tudo e colar na vista de árvore. Se a chamada `DocContabPoC_Enviar.Run(...)` aparecer a vermelho, a ordem dos argumentos tem de seguir a que o Studio mostra para o fluxo.
 
 ## Resultados (8/12/2026)
 
