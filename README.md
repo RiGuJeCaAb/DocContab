@@ -23,6 +23,10 @@ dataverse/
   schema.md     Especificação das sete tabelas: colunas, escolhas, relações e chaves alternativas
   modelo.js     Script idempotente que cria o editor, a solução e as tabelas pela Web API
   poc.js        Solução DocContabPoC: tabela de ensaio e fluxos da prova de conceito dos ficheiros
+poc/
+  scrPocEnsaio.pa.yaml  Ecrã de ensaio da prova (anexos, envio ao fluxo, coluna de ficheiro), para colar no Studio
+connector/
+  servico_leitura.swagger.json  Definição do conector DocContab-ServicoLeitura
 azure/
   servico-leitura/  Serviço de leitura (App Service): código QR da AT, ATCUD no texto do PDF e SHA-256
 docs/
