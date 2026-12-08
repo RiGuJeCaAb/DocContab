@@ -61,6 +61,8 @@ O Ricardo decidiu que o cliente só submete o ficheiro e que o ATCUD é sempre l
 8. **Leitura no App Service.** O fluxo de envio chama o serviço e grava os dados lidos. A medir: o tempo da primeira chamada depois de o F1 adormecer, o tempo das seguintes, e o tamanho máximo que passa pelo conector personalizado.
 9. **Faturas reais.** PDF digitais de vários programas de faturação, digitalizações e fotografias do telemóvel, da pasta de documentos do ano passado. A medir: a percentagem lida pelo código QR, pelo texto e não lida, que vai para o relatório.
 
+O fluxo DocContabPoC_Enviar passou a chamar o serviço a 8/12/2026, pelo conector DocContab-ServicoLeitura e pela referência `dcont_doccontabservicoleitura`. A leitura corre em paralelo com a gravação no SharePoint, e uma leitura falhada não impede o registo do ensaio: a linha fica com o método «Serviço falhou» e a resposta de erro, para o funcionário completar os dados. A tabela de ensaio ganhou as colunas do hash SHA-256, do método de leitura, do ATCUD, do NIF do emitente, do tipo, da data e do total lidos, da duração da chamada vista pelo fluxo (que serve o ensaio 8) e da resposta do serviço, cortada aos 3900 carateres. A resposta à app leva também o método e o ATCUD. Nos ensaios 8 e 9, cada envio usa um nome de ficheiro novo, porque o ensaio 4 mostrou que um nome repetido substitui o ficheiro que lá está.
+
 ## Fora da prova, por agora
 
 O OneDrive entra na comparação com um fluxo igual ao do SharePoint, mas a ligação OneDrive que existe no ambiente é da conta da Câmara, e é preciso uma ligação nova com a conta da escola.
