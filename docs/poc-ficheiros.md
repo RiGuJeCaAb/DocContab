@@ -37,12 +37,18 @@ Os ensaios 1 a 4 fazem-se sem app. Os ensaios 5 a 7 precisam de um ecrã de ensa
 
 **Ensaio 3, movimento falhado, positivo depois de uma correção.** Com o ficheiro renomeado diretamente no SharePoint, a mudança de estado deixou a sincronização em Falhou, o caminho gravado ficou intacto e o ficheiro não se perdeu. A primeira versão do tratamento de erro gravava o resultado inteiro do bloco Tentar, cortado aos 3900 carateres, e o corte deixava de fora a ação que tinha falhado. O fluxo passou a filtrar as ações falhadas e a gravar só o nome e a mensagem de cada uma, e a repetição do ensaio gravou «Mover_ficheiro: Failed to verify the existence of source object… The system cannot find the file specified». Com o nome original reposto, voltar a gravar o mesmo estado disparou outra vez o fluxo e o ficheiro chegou à pasta certa, com a sincronização reposta e o erro limpo.
 
+**Ensaios do Ricardo às 12:05, 12:07 e 12:09.** As duas primeiras execuções do Enviar falharam na ação Criar ficheiro com o erro 400 do SharePoint «The file or folder name … contains invalid characters». A pasta tinha um espaço à frente (` 999999990 - Cliente Teste`) e o nome vinha sem a extensão `.pdf`. A recusa veio do espaço, porque o SharePoint não aceita nomes de pasta começados ou acabados em espaço. Nas duas execuções o tratamento de erro correu, mas o histórico mostrou-as como «Succeeded», porque o fluxo terminava na resposta de erro à app. Na segunda, a resposta de erro aparece como não executada, sem explicação no histórico. A terceira, com os dados certos, criou o ensaio `PRV-1001` e um ficheiro novo em `1 Recebido` (item 42). Como o primeiro ficheiro já estava em `4 Arquivado`, não houve conflito de nomes e o ensaio 4 fica por fazer. A tabela de ensaio aceitou duas linhas com o mesmo nome porque não tem a chave alternativa do Documento. No modelo definitivo, o par NIF do emitente e ATCUD recusaria o duplicado.
+
+Os dois fluxos foram corrigidos a seguir. O Enviar limpa os espaços à volta da pasta e do nome com `trim()`, e os dois terminam como «Failed», com a mensagem do erro, depois de responderem à app ou de marcarem a falha. Assim o histórico de execuções mostra os erros como erros.
+
 ### O que os resultados decidem para o DocContab
 
 - O identificador de ficheiro do conector depende do caminho. Um ficheiro renomeado ou movido à mão no SharePoint parte a referência guardada no Dataverse. O DocContab passa a guardar também o ID do item da biblioteca, que não muda, e o fluxo de movimento lê o caminho atual a partir desse ID antes de mover. A biblioteca deve ainda limitar a edição manual ao gabinete, para que os movimentos sejam feitos só pelos fluxos.
 - O reprocessamento de um movimento falhado é voltar a gravar o estado atual, porque o gatilho do Dataverse dispara mesmo quando o valor não muda. Um botão Reprocessar na app basta para isso.
 - O tratamento de erro grava só as mensagens das ações falhadas, nunca o resultado inteiro do bloco.
 - A numeração automática do Documento precisa de uma semente, para começar em `DOC-000001` e não em `DOC-001000`.
+- O nome do ficheiro e o caminho da pasta nunca são escritos à mão. A app e o fluxo constroem-nos a partir dos dados do documento (data, tipo, NIF, ATCUD e a extensão do ficheiro carregado) e do cliente, e o fluxo limpa e valida o resultado antes de o enviar ao SharePoint.
+- Um fluxo com tratamento de erro termina como «Failed» depois de tratar o erro, para que o histórico de execuções e as métricas mostrem as falhas.
 - Com cerca de 12 segundos por movimento, a app não espera pelo movimento. Mostra o estado novo de imediato, marca a sincronização como Pendente e atualiza quando o fluxo termina.
 
 ## Fora da prova, por agora

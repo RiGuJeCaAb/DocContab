@@ -107,6 +107,8 @@ const responder = (valores, runAfter) => ({
   inputs: { statusCode: 200, body: Object.fromEntries(CAMPOS.map((c) => [c, valores[c] ?? ''])), schema: { type: 'object', properties: Object.fromEntries(CAMPOS.map((c) => [c, { title: c, type: 'string', 'x-ms-dynamically-added': true }])) } },
 });
 const F = "outputs('Criar_ficheiro')";
+const PASTA = "trim(triggerBody()?['text'])";
+const NOME = "trim(triggerBody()?['text_1'])";
 const enviar = def(
   {
     manual: {
@@ -122,13 +124,14 @@ const enviar = def(
     Tentar: {
       runAfter: {}, type: 'Scope',
       actions: {
-        Criar_ficheiro: acao('sp', 'CreateFile', { dataset: SITE, folderPath: "/DocContab/@{triggerBody()?['text']}/1 Recebido", name: "@{triggerBody()?['text_1']}", body: "@triggerBody()?['file']?['contentBytes']" }),
+        // trim(): no ensaio de 8/12/2026 uma pasta com um espaço à frente foi recusada pelo SharePoint («invalid characters»)
+        Criar_ficheiro: acao('sp', 'CreateFile', { dataset: SITE, folderPath: `/DocContab/@{${PASTA}}/1 Recebido`, name: `@{${NOME}}`, body: "@triggerBody()?['file']?['contentBytes']" }),
         Registar: acao('dv', 'CreateRecord', {
           entityName: 'dcont_provaficheiros',
           'item/dcont_armazenamento': T, 'item/dcont_estado': T, 'item/dcont_sincronizacao': T,
-          'item/dcont_pastabase': "@{triggerBody()?['text']}",
-          'item/dcont_nomeficheiro': "@{triggerBody()?['text_1']}",
-          'item/dcont_extensao': "@{toLower(last(split(triggerBody()?['text_1'], '.')))}",
+          'item/dcont_pastabase': `@{${PASTA}}`,
+          'item/dcont_nomeficheiro': `@{${NOME}}`,
+          'item/dcont_extensao': `@{toLower(last(split(${NOME}, '.')))}`,
           'item/dcont_tamanhobytes': `@${F}?['body/Size']`,
           'item/dcont_caminhosharepoint': `@${F}?['body/Path']`,
           'item/dcont_idsharepoint': `@${F}?['body/Id']`,
@@ -139,7 +142,11 @@ const enviar = def(
     },
     Tratar_erro: {
       runAfter: { Tentar: ['Failed', 'TimedOut'] }, type: 'Scope',
-      actions: { Responder_erro: responder({ resultado: 'erro', mensagem: "@{take(string(result('Tentar')), 1000)}" }, {}) },
+      actions: {
+        Responder_erro: responder({ resultado: 'erro', mensagem: "@{take(string(result('Tentar')), 1000)}" }, {}),
+        // sem isto a execução fica «Succeeded» mesmo quando o envio falhou, e o histórico esconde os erros
+        Terminar_com_falha: { runAfter: { Responder_erro: ['Succeeded', 'Failed', 'Skipped'] }, type: 'Terminate', inputs: { runStatus: 'Failed', runError: { code: 'Falha', message: "@{take(string(result('Tentar')), 500)}" } } },
+      },
     },
   },
 );
@@ -198,6 +205,7 @@ const mover = def(
           entityName: 'dcont_provaficheiros', recordId: `@${B('dcont_provaficheiroid')}`,
           'item/dcont_sincronizacao': T + 2, 'item/dcont_erromovimento': "@{take(join(body('Mensagens_de_erro'), ' | '), 3900)}",
         }, { Mensagens_de_erro: ['Succeeded'] }),
+        Terminar_com_falha: { runAfter: { Marcar_falha: ['Succeeded', 'Failed'] }, type: 'Terminate', inputs: { runStatus: 'Failed', runError: { code: 'MovimentoFalhado', message: "@{take(join(body('Mensagens_de_erro'), ' | '), 500)}" } } },
       },
     },
   },
