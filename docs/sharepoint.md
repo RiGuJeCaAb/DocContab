@@ -5,6 +5,8 @@ Os ficheiros do DocContab ficam numa biblioteca própria de um site de comunica�
 - **Site:** `https://estgl.sharepoint.com/sites/DocContabRGJCA`, título DocContab, língua português (2070), design em branco, partilha por email desligada. É um site de comunicação e não um site de equipa, para não criar um grupo do Microsoft 365, com caixa de correio e calendário, no tenant da escola. As permissões ficam só no site, que é o que a app e os fluxos precisam.
 - **Biblioteca:** `DocContab` (`/sites/DocContabRGJCA/DocContab`, identificador `e318e372-70dc-462e-939f-d0833c8c029b`), com o histórico de versões ativo, até 500 versões principais. Fica separada da biblioteca «Documentos» que o site traz por omissão, para que as permissões e a estrutura de pastas sejam só as do DocContab.
 
+- **Ligação:** os fluxos chegam ao SharePoint pela referência de ligação `dcont_doccontabsharepoint` («DocContab · SharePoint»), criada a 8/12/2026 na solução DocContab pela Web API. Aponta para a ligação SharePoint que o Ricardo criou com a sua conta da escola. A ligação não viaja com a solução: quem importar a solução noutro ambiente associa a referência a uma ligação sua.
+
 ## Estrutura de pastas
 
 As pastas não são criadas de antemão. O fluxo de envio cria, quando faltam, as pastas do caminho de cada documento:
