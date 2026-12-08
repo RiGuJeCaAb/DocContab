@@ -37,6 +37,9 @@ if (!(await get(`solutions?$select=solutionid&$filter=uniquename eq '${POC}'`)).
 const REFS = {
   sp: { nome: 'dcont_doccontabsharepoint', api: 'shared_sharepointonline' },
   dv: { nome: 'dcont_doccontabdataverse', mostra: 'DocContab · Dataverse', api: 'shared_commondataserviceforapps', ligacao: LIGACAO_DV, desc: 'Ligação ao Dataverse do ambiente da DAC2627, usada pelos fluxos do DocContab' },
+  // Conector personalizado do serviço de leitura. A referência e a ligação (com a chave) foram criadas a 8/12/2026:
+  // a ligação pelo Ricardo, a referência pela Web API apontada a essa ligação. Este script não as cria.
+  lr: { nome: 'dcont_doccontabservicoleitura', api: 'shared_dcont-5Fdoccontab-2Dservicoleitura-5F8e4ce826bfe060bc' },
 };
 const idRef = async (nome) => (await get(`connectionreferences?$select=connectionreferenceid&$filter=connectionreferencelogicalname eq '${nome}'`)).value[0]?.connectionreferenceid;
 if (!(await idRef(REFS.dv.nome))) {
@@ -56,6 +59,8 @@ for (const r of Object.values(REFS)) {
 // 2 · Tabela de ensaio
 const texto = (nome, mostra, max, desc) => ({ '@odata.type': 'Microsoft.Dynamics.CRM.StringAttributeMetadata', SchemaName: nome, DisplayName: lbl(mostra), Description: lbl(desc || mostra), RequiredLevel: req(false), MaxLength: max, FormatName: { Value: 'Text' } });
 const inteiro = (nome, mostra, desc) => ({ '@odata.type': 'Microsoft.Dynamics.CRM.IntegerAttributeMetadata', SchemaName: nome, DisplayName: lbl(mostra), Description: lbl(desc || mostra), RequiredLevel: req(false), MinValue: 0, MaxValue: 2147483647, Format: 'None' });
+const decimal = (nome, mostra, desc) => ({ '@odata.type': 'Microsoft.Dynamics.CRM.DecimalAttributeMetadata', SchemaName: nome, DisplayName: lbl(mostra), Description: lbl(desc || mostra), RequiredLevel: req(false), MinValue: -100000000000, MaxValue: 100000000000, Precision: 2 });
+const soData = (nome, mostra, desc) => ({ '@odata.type': 'Microsoft.Dynamics.CRM.DateTimeAttributeMetadata', SchemaName: nome, DisplayName: lbl(mostra), Description: lbl(desc || mostra), RequiredLevel: req(false), Format: 'DateOnly', DateTimeBehavior: { Value: 'DateOnly' } });
 const memo = (nome, mostra, max) => ({ '@odata.type': 'Microsoft.Dynamics.CRM.MemoAttributeMetadata', SchemaName: nome, DisplayName: lbl(mostra), Description: lbl(mostra), RequiredLevel: req(false), MaxLength: max, Format: 'TextArea' });
 const escolha = (nome, mostra, opcoes, def, desc) => ({ '@odata.type': 'Microsoft.Dynamics.CRM.PicklistAttributeMetadata', SchemaName: nome, DisplayName: lbl(mostra), Description: lbl(desc || mostra), RequiredLevel: req(false), DefaultFormValue: def, OptionSet: { '@odata.type': 'Microsoft.Dynamics.CRM.OptionSetMetadata', IsGlobal: false, OptionSetType: 'Picklist', Options: opcoes.map((t, i) => ({ Value: T + i, Label: lbl(t) })) } });
 const E = "EntityDefinitions(LogicalName='dcont_provaficheiro')";
@@ -82,6 +87,16 @@ for (const c of [
   inteiro('dcont_ItemIdSharePoint', 'ID do item no SharePoint'),
   escolha('dcont_Sincronizacao', 'Sincronização da pasta', ['Sincronizado', 'Pendente', 'Falhou'], T + 1),
   memo('dcont_ErroMovimento', 'Erro do movimento', 4000),
+  // Leitura automática pelo serviço de leitura (acrescentado a 8/12/2026)
+  texto('dcont_HashSHA256', 'Hash SHA-256', 64, 'Calculado pelo serviço de leitura sobre o ficheiro enviado'),
+  escolha('dcont_MetodoLeitura', 'Método de leitura', ['Por ler', 'Código QR', 'Texto do ficheiro', 'Nada encontrado', 'Serviço falhou'], T, 'Como o serviço de leitura obteve o ATCUD'),
+  texto('dcont_ATCUD', 'ATCUD lido', 100),
+  texto('dcont_NIFEmitente', 'NIF do emitente lido', 20),
+  texto('dcont_TipoDocumento', 'Tipo de documento lido', 10),
+  soData('dcont_DataDocumento', 'Data do documento lida'),
+  decimal('dcont_Total', 'Total lido'),
+  inteiro('dcont_DuracaoLeituraMs', 'Duração da leitura (ms)', 'Tempo da chamada ao serviço de leitura, visto pelo fluxo'),
+  memo('dcont_RespostaLeitura', 'Resposta do serviço de leitura', 4000),
 ]) {
   const ln = c.SchemaName.toLowerCase();
   if (await existe(`${E}/Attributes(LogicalName='${ln}')`)) { log.push('existe ' + ln); continue; }
@@ -101,12 +116,14 @@ const def = (triggers, actions) => ({ $schema: 'https://schema.management.azure.
 const campoTexto = (titulo, desc) => ({ title: titulo, type: 'string', description: desc, 'x-ms-content-hint': 'TEXT', 'x-ms-dynamically-added': true });
 
 // 3.1 · Enviar: a app manda o ficheiro, o fluxo grava-o na pasta «1 Recebido» e regista o ensaio no Dataverse
-const CAMPOS = ['resultado', 'mensagem', 'provaid', 'caminho', 'tamanho'];
+const CAMPOS = ['resultado', 'mensagem', 'provaid', 'caminho', 'tamanho', 'metodo', 'atcud'];
 const responder = (valores, runAfter) => ({
   runAfter, type: 'Response', kind: 'PowerApp',
   inputs: { statusCode: 200, body: Object.fromEntries(CAMPOS.map((c) => [c, valores[c] ?? ''])), schema: { type: 'object', properties: Object.fromEntries(CAMPOS.map((c) => [c, { title: c, type: 'string', 'x-ms-dynamically-added': true }])) } },
 });
 const F = "outputs('Criar_ficheiro')";
+const L = "body('Ler_documento')";
+const LEU = "equals(actions('Ler_documento')?['status'], 'Succeeded')";
 const PASTA = "trim(triggerBody()?['text'])";
 const NOME = "trim(triggerBody()?['text_1'])";
 const enviar = def(
@@ -126,6 +143,8 @@ const enviar = def(
       actions: {
         // trim(): no ensaio de 8/12/2026 uma pasta com um espaço à frente foi recusada pelo SharePoint («invalid characters»)
         Criar_ficheiro: acao('sp', 'CreateFile', { dataset: SITE, folderPath: `/DocContab/@{${PASTA}}/1 Recebido`, name: `@{${NOME}}`, body: "@triggerBody()?['file']?['contentBytes']" }),
+        // Em paralelo com a gravação. Uma leitura falhada não impede o registo: fica «Serviço falhou» e o funcionário completa.
+        Ler_documento: acao('lr', 'LerDocumento', { 'body/nome': `@{${NOME}}`, 'body/conteudo': "@triggerBody()?['file']?['contentBytes']" }),
         Registar: acao('dv', 'CreateRecord', {
           entityName: 'dcont_provaficheiros',
           'item/dcont_armazenamento': T, 'item/dcont_estado': T, 'item/dcont_sincronizacao': T,
@@ -136,8 +155,17 @@ const enviar = def(
           'item/dcont_caminhosharepoint': `@${F}?['body/Path']`,
           'item/dcont_idsharepoint': `@${F}?['body/Id']`,
           'item/dcont_itemidsharepoint': `@${F}?['body/ItemId']`,
-        }, { Criar_ficheiro: ['Succeeded'] }),
-        Responder_ok: responder({ resultado: 'ok', mensagem: 'Ficheiro guardado.', provaid: "@{outputs('Registar')?['body/dcont_provaficheiroid']}", caminho: `@{${F}?['body/Path']}`, tamanho: `@{${F}?['body/Size']}` }, { Registar: ['Succeeded'] }),
+          'item/dcont_metodoleitura': `@if(${LEU}, coalesce(json('{"qr":${T + 1},"texto":${T + 2},"nenhum":${T + 3}}')?[${L}?['metodo']], ${T + 3}), ${T + 4})`,
+          'item/dcont_hashsha256': `@${L}?['sha256']`,
+          'item/dcont_atcud': `@${L}?['atcud']`,
+          'item/dcont_nifemitente': `@${L}?['dados']?['nifEmitente']`,
+          'item/dcont_tipodocumento': `@${L}?['dados']?['tipoDocumento']`,
+          'item/dcont_datadocumento': `@${L}?['dados']?['dataDocumento']`,
+          'item/dcont_total': `@${L}?['dados']?['total']`,
+          'item/dcont_duracaoleiturams': "@div(sub(ticks(actions('Ler_documento')?['endTime']), ticks(actions('Ler_documento')?['startTime'])), 10000)",
+          'item/dcont_respostaleitura': `@{take(string(coalesce(${L}, actions('Ler_documento')?['error'])), 3900)}`,
+        }, { Criar_ficheiro: ['Succeeded'], Ler_documento: ['Succeeded', 'Failed', 'TimedOut'] }),
+        Responder_ok: responder({ resultado: 'ok', mensagem: `@{if(${LEU}, 'Ficheiro guardado e lido.', 'Ficheiro guardado. A leitura falhou: o funcionário completa os dados.')}`, provaid: "@{outputs('Registar')?['body/dcont_provaficheiroid']}", caminho: `@{${F}?['body/Path']}`, tamanho: `@{${F}?['body/Size']}`, metodo: `@{${L}?['metodo']}`, atcud: `@{${L}?['atcud']}` }, { Registar: ['Succeeded'] }),
       },
     },
     Tratar_erro: {
@@ -212,7 +240,7 @@ const mover = def(
 );
 
 const FLUXOS = [
-  { nome: 'DocContabPoC_Enviar', desc: 'Prova de conceito. Recebe um ficheiro da app, grava-o na biblioteca DocContab (pasta 1 Recebido) e regista o ensaio no Dataverse com o caminho e o identificador devolvidos.', refs: { ...ref('sp'), ...ref('dv') }, def: enviar },
+  { nome: 'DocContabPoC_Enviar', desc: 'Prova de conceito. Recebe um ficheiro da app, grava-o na biblioteca DocContab (pasta 1 Recebido), lê-o no serviço de leitura (código QR, ATCUD, SHA-256) e regista o ensaio no Dataverse com o caminho, o identificador e os dados lidos.', refs: { ...ref('sp'), ...ref('dv'), ...ref('lr') }, def: enviar },
   { nome: 'DocContabPoC_Mover', desc: 'Prova de conceito. Quando o estado de um ensaio muda, move o ficheiro para a pasta do novo estado e grava o caminho e o identificador novos. Um movimento falhado fica em Falhou, com o erro.', refs: { ...ref('sp'), ...ref('dv') }, def: mover },
 ];
 const ids = {};
