@@ -25,6 +25,10 @@ O que não é lido não é adivinhado. Uma fotografia HEIC do iPhone, um PDF dig
 
 O serviço de hash das palavras-passe (`dac2627-hash-2060`) não tem dependências e aceita no máximo 4 KB por pedido, de propósito: quanto menos código tiver, menos superfície de ataque tem um serviço que trata palavras-passe. A leitura de documentos precisa de bibliotecas (pdf.js, jsQR, jpeg-js, pngjs) e de aceitar ficheiros grandes. Juntar as duas coisas obrigava o serviço das palavras-passe a carregar essas bibliotecas e esses limites. As duas aplicações partilham o mesmo plano F1 gratuito e o mesmo grupo de recursos.
 
+## Onde está
+
+Azure App Service `doccontab-leitura-23372`, grupo de recursos `rg-dac2627`, plano `plan-dac2627` (Linux, F1 gratuito), região `spaincentral`, Node 22, só HTTPS, TLS 1.2 no mínimo, FTP desligado. Publicado a 8/12/2026 com os comandos abaixo. Uma segunda aplicação igual, `doccontab-leitura-8047`, criada por engano na mesma sessão, foi apagada logo a seguir. O conector personalizado que a chama está em `connector/servico_leitura.swagger.json`.
+
 ## Publicar (Cloud Shell, Bash)
 
 Os comandos são de Bash. Se a Cloud Shell abrir em PowerShell (o símbolo começa por `PS`), escreve-se `bash` antes de colar o bloco: em PowerShell a forma `RG=rg-dac2627` não define variáveis, e todos os comandos `az` param por falta do grupo de recursos (aconteceu a 8/12/2026, sem criar nada).
