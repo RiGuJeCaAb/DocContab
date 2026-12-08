@@ -12,6 +12,8 @@ A solução vive no ambiente gerido da DAC2627 (organização `org0f43a370.crm4.
 
 A aplicação é uma só aplicação de tela, com três perfis: o Cliente submete e acompanha os seus documentos, o Funcionário valida e regista exceções, e o Administrador aprova pedidos de acesso, gere utilizadores e fecha períodos. Os dados ficam no Dataverse e os ficheiros numa biblioteca SharePoint, em pastas por cliente, ano, mês do período, tipo de documento e estado. O Dataverse é a fonte de verdade do estado de cada documento e a pasta é o seu reflexo.
 
+O cliente só submete o ficheiro. O nome, a pasta, a entidade e o período são atribuídos automaticamente, e o ATCUD e os outros dados fiscais são lidos pela app (com o leitor de códigos no telemóvel e com o serviço de leitura do App Service no computador) e validados depois pelo funcionário, nunca escritos pelo cliente.
+
 A autenticação é própria da aplicação, sem Microsoft Entra ID, por regra do docente. A palavra-passe é verificada por fluxos do Power Automate no serviço de hash que já existe no Azure App Service (PBKDF2-HMAC-SHA256, 600 000 iterações), e a sessão é um testemunho válido 8 horas. Ficaram de fora o Encodian, por ser pago, a Azure Function, porque a subscrição de estudante não regista o fornecedor `Microsoft.Storage`, e o conector Aprovações, bloqueado pela política do tenant.
 
 ## Estrutura
@@ -21,6 +23,8 @@ dataverse/
   schema.md     Especificação das sete tabelas: colunas, escolhas, relações e chaves alternativas
   modelo.js     Script idempotente que cria o editor, a solução e as tabelas pela Web API
   poc.js        Solução DocContabPoC: tabela de ensaio e fluxos da prova de conceito dos ficheiros
+azure/
+  servico-leitura/  Serviço de leitura (App Service): código QR da AT, ATCUD no texto do PDF e SHA-256
 docs/
   sharepoint.md Site, biblioteca e estrutura de pastas dos ficheiros
   poc-ficheiros.md  Prova de conceito do envio de ficheiros: o que existe, limites e ensaios

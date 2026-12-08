@@ -51,6 +51,13 @@ Os dois fluxos foram corrigidos a seguir. O Enviar limpa os espaços à volta da
 - Um fluxo com tratamento de erro termina como «Failed» depois de tratar o erro, para que o histórico de execuções e as métricas mostrem as falhas.
 - Com cerca de 12 segundos por movimento, a app não espera pelo movimento. Mostra o estado novo de imediato, marca a sincronização como Pendente e atualiza quando o fluxo termina.
 
+## Leitura automática do ATCUD (acrescentada a 8/12/2026)
+
+O Ricardo decidiu que o cliente só submete o ficheiro e que o ATCUD é sempre lido pela app, para ser validado depois pelo funcionário, nunca escrito pelo cliente. No telemóvel o leitor de códigos do Power Apps resolve. No computador a Microsoft não suporta esse controlo no navegador, e o «Web barcode scanner» antigo não lê códigos QR. Por isso a prova ganhou o serviço de leitura de documentos (`azure/servico-leitura/`), uma aplicação web nova no mesmo plano F1 do serviço de hash, separada dele. Recebe o ficheiro do fluxo de envio, descodifica o código QR das imagens e dos PDF, procura o ATCUD na camada de texto quando o código QR não é uma imagem, e calcula o hash SHA-256, o que resolve também a pendência do hash. Nos testes locais, os seis ficheiros de exemplo deram o resultado esperado. Os ensaios seguintes fazem-se depois de o serviço estar publicado:
+
+8. **Leitura no App Service.** O fluxo de envio chama o serviço e grava os dados lidos. A medir: o tempo da primeira chamada depois de o F1 adormecer, o tempo das seguintes, e o tamanho máximo que passa pelo conector personalizado.
+9. **Faturas reais.** PDF digitais de vários programas de faturação, digitalizações e fotografias do telemóvel, da pasta de documentos do ano passado. A medir: a percentagem lida pelo código QR, pelo texto e não lida, que vai para o relatório.
+
 ## Fora da prova, por agora
 
-O hash SHA-256 do ficheiro, previsto no modelo, não tem expressão nativa no Power Automate. Fica por decidir se é calculado pelo serviço de hash do App Service (uma operação nova) ou de outra forma. O OneDrive entra na comparação com um fluxo igual ao do SharePoint, mas a ligação OneDrive que existe no ambiente é da conta da Câmara, e é preciso uma ligação nova com a conta da escola.
+O OneDrive entra na comparação com um fluxo igual ao do SharePoint, mas a ligação OneDrive que existe no ambiente é da conta da Câmara, e é preciso uma ligação nova com a conta da escola.

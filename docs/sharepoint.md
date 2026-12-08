@@ -24,6 +24,6 @@ DocContab/
           Exceção/
 ```
 
-A pasta do tipo é `SEM-ATCUD` sempre que o documento não tem ATCUD, seja qual for o tipo. O nome de cada ficheiro é a data, o tipo, o NIF do emitente e o ATCUD, por exemplo `20261125_FT_999999991_JFM3K7PQ-1102.pdf`, e sem ATCUD usa a referência interna do documento (`DOC-000123`).
+O nome e o caminho são sempre atribuídos pela app e pelos fluxos, nunca escritos à mão: o cliente só submete o ficheiro. O ficheiro entra com o nome provisório `<data de submissão>_<referência>.<extensão>` (por exemplo `20261208_DOC-000123.pdf`) na pasta `SEM-ATCUD/1 Recebido` do período. Quando o ATCUD fica conhecido, lido pelo código QR (no telemóvel ou pelo serviço de leitura, no computador) ou completado pelo funcionário na validação, o fluxo renomeia o ficheiro para o nome definitivo, que é a data do documento, o tipo, o NIF do emitente e o ATCUD (por exemplo `20261125_FT_999999991_JFM3K7PQ-1102.pdf`), e move-o para a pasta do tipo. Um documento que nunca venha a ter ATCUD (estrangeiro, anterior a 2023 ou não fiscal) fica em `SEM-ATCUD` com a referência interna no nome. As regras completas estão em `dataverse/schema.md`, na secção da atribuição automática.
 
 Quando o estado muda no Dataverse, um fluxo move o ficheiro para a pasta do novo estado com a ação Mover ficheiro do conector SharePoint e grava no documento o caminho e o identificador devolvidos. Um movimento que falha deixa o documento com a sincronização em Falhou e uma linha no registo de atividade, para reprocessamento.

@@ -47,7 +47,7 @@ O período contabilístico mensal. Não depende da data do documento: uma fatura
 O centro do modelo. Todas as contagens do ecrã de estatísticas e todas as verificações de duplicados fazem-se sobre estas colunas, no Dataverse, e não na app.
 
 - `dcont_referencia` (nome principal, numeração automática `DOC-{SEQNUM:6}`): o identificador interno, usado no nome do ficheiro quando o documento não tem ATCUD. A semente da sequência foi posta em 1 a 8/12/2026, tal como na Exceção e no Registo de atividade, porque sem ela o Dataverse começa em 1000 (a prova de conceito começou em `PRV-1000`).
-- `dcont_iditemsharepoint` (inteiro, a acrescentar no incremento 2): o ID do item na biblioteca. Ao contrário do identificador de ficheiro, que é o caminho codificado, não muda quando o ficheiro é renomeado ou movido, e é por ele que o fluxo de movimento encontra o ficheiro (resultado do ensaio 3 da prova de conceito).
+- `dcont_iditemsharepoint` (inteiro, criado a 8/12/2026): o ID do item na biblioteca. Ao contrário do identificador de ficheiro, que é o caminho codificado, não muda quando o ficheiro é renomeado ou movido, e é por ele que o fluxo de movimento encontra o ficheiro (resultado do ensaio 3 da prova de conceito).
 - `dcont_entidade` (pesquisa para Entidade, obrigatória, a eliminação da entidade fica impedida enquanto tiver documentos).
 - `dcont_periodo` (pesquisa para Período, eliminação impedida).
 - `dcont_submetidopor` e `dcont_validadopor` (pesquisas para Utilizador).
@@ -56,11 +56,21 @@ O centro do modelo. Todas as contagens do ecrã de estatísticas e todas as veri
 - `dcont_atcud` (texto 100), `dcont_nifemitente` e `dcont_nifadquirente` (texto 20, para caber um número de identificação estrangeiro), `dcont_datadocumento` (só data).
 - Chave alternativa `dcont_chave_documento_atcud` sobre `dcont_nifemitente` e `dcont_atcud`. Segundo a documentação da Microsoft, quando uma coluna da chave é nula a unicidade não é verificada, e é isso que se quer: os documentos sem ATCUD não colidem entre si, e dois documentos com o mesmo par NIF e ATCUD são recusados pelo próprio Dataverse.
 - `dcont_estado` (escolha, obrigatória): Recebido, Em validação, Validado, Arquivado, Exceção. Por omissão, Recebido. As pastas chamam-se `1 Recebido`, `2 Em validação`, `3 Validado`, `4 Arquivado` e `Exceção`.
-- `dcont_origem` (escolha): Manual, Código QR.
+- `dcont_origem` (escolha, «Origem dos dados»): Por ler, Código QR (telemóvel), Código QR (ficheiro), Texto do ficheiro, Completado pelo funcionário. Por omissão, Por ler. Diz de onde vieram os dados fiscais, que o cliente nunca escreve (ver a secção seguinte).
 - `dcont_nomeficheiro` (texto 255), `dcont_extensao` (texto 10, preenchida pelo fluxo de envio), `dcont_tamanhobytes` (inteiro) e `dcont_hashsha256` (texto 64).
 - `dcont_caminhosharepoint` (texto 1000) e `dcont_idsharepoint` (texto 200).
 - `dcont_sincronizacao` (escolha): Sincronizado, Pendente, Falhou, e `dcont_erromovimento` (texto longo). É o registo do risco de desencontro entre a pasta e o estado: um movimento que falha deixa o documento em Falhou, com o erro, para reprocessamento.
 - `dcont_datavalidacao` e `dcont_dataarquivo` (data e hora), `dcont_observacoes` (texto longo).
+
+### Atribuição automática dos dados, do nome e da pasta
+
+O cliente só submete o ficheiro (decisão do Ricardo, 8/12/2026). Tudo o resto é atribuído pela app e pelos fluxos: a entidade sai da sessão, o período sai da data de submissão, e o ATCUD, os NIF, o tipo e a data do documento são lidos automaticamente e validados depois pelo funcionário. O cliente nunca os escreve à mão.
+
+- No telemóvel, o leitor de códigos do Power Apps lê o código QR com a câmara e a app preenche os dados (origem Código QR (telemóvel)).
+- No computador, onde a Microsoft não suporta o leitor de códigos no navegador, o fluxo de envio entrega o ficheiro ao serviço de leitura do App Service (`azure/servico-leitura/`), que descodifica o código QR das imagens e dos PDF (origem Código QR (ficheiro)) ou, em último caso, encontra o ATCUD na camada de texto do PDF (origem Texto do ficheiro). O mesmo serviço calcula o `dcont_hashsha256`.
+- O que não for lido fica Por ler, e o funcionário completa os dados na validação, ao lado da pré-visualização do documento (origem Completado pelo funcionário).
+
+O ficheiro entra com um nome provisório, `<data de submissão>_<referência>.<extensão>` (por exemplo `20261208_DOC-000123.pdf`), na pasta `SEM-ATCUD/1 Recebido` do período, porque a referência interna é única e nunca colide. Quando o ATCUD fica conhecido, por leitura ou na validação, o fluxo verifica o duplicado pela chave alternativa, renomeia o ficheiro para o nome definitivo (data do documento, tipo, NIF do emitente e ATCUD) e move-o para a pasta do tipo. O nome e o caminho nunca são escritos à mão, nem pelo cliente nem pelo funcionário.
 
 Correção ao handoff: no handoff, «sem ATCUD» aparecia como um valor do tipo de documento. Aqui o tipo é sempre o tipo real (uma fatura estrangeira é FT, sem ATCUD), e a pasta `SEM-ATCUD` decide-se pela coluna ATCUD vazia. Assim as estatísticas por tipo não misturam o tipo com a falta do código. Entraram também FS e ND, que são tipos válidos do código QR e muito frequentes nos documentos reais (a FS é a fatura do supermercado).
 
