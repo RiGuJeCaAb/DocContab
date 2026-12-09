@@ -44,7 +44,7 @@ for (const [ficheiro, tipo, metodo] of [
   ['fotografia.jpg', 'jpeg', 'qr'],
   ['pdf_qr_imagem.pdf', 'pdf', 'qr'],
   ['digitalizacao.pdf', 'pdf', 'qr'],
-  ['pdf_qr_vetor.pdf', 'pdf', 'texto'],
+  ['pdf_qr_vetor.pdf', 'pdf', 'qr'],
 ]) {
   test(`lê ${ficheiro} (${metodo})`, async () => {
     const b = F(ficheiro);

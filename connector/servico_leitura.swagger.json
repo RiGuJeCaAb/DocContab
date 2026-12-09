@@ -7,13 +7,27 @@
   },
   "host": "doccontab-leitura-23372.azurewebsites.net",
   "basePath": "/api",
-  "schemes": ["https"],
-  "consumes": ["application/json"],
-  "produces": ["application/json"],
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
   "securityDefinitions": {
-    "api_key": { "type": "apiKey", "in": "header", "name": "x-api-key" }
+    "api_key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "x-api-key"
+    }
   },
-  "security": [{ "api_key": [] }],
+  "security": [
+    {
+      "api_key": []
+    }
+  ],
   "paths": {
     "/ler": {
       "post": {
@@ -27,10 +41,21 @@
             "required": true,
             "schema": {
               "type": "object",
-              "required": ["conteudo"],
+              "required": [
+                "conteudo"
+              ],
               "properties": {
-                "nome": { "type": "string", "x-ms-summary": "Nome do ficheiro", "description": "Nome original, só para os registos da resposta" },
-                "conteudo": { "type": "string", "format": "byte", "x-ms-summary": "Conteúdo", "description": "Conteúdo do ficheiro em Base64" }
+                "nome": {
+                  "type": "string",
+                  "x-ms-summary": "Nome do ficheiro",
+                  "description": "Nome original, só para os registos da resposta"
+                },
+                "conteudo": {
+                  "type": "string",
+                  "format": "byte",
+                  "x-ms-summary": "Conteúdo",
+                  "description": "Conteúdo do ficheiro em Base64"
+                }
               }
             }
           }
@@ -41,49 +66,159 @@
             "schema": {
               "type": "object",
               "properties": {
-                "nome": { "type": "string", "x-ms-summary": "Nome" },
-                "sha256": { "type": "string", "x-ms-summary": "Hash SHA-256" },
-                "tamanho": { "type": "integer", "x-ms-summary": "Tamanho (bytes)" },
-                "tipoFicheiro": { "type": "string", "x-ms-summary": "Tipo de ficheiro", "description": "pdf, jpeg, png, heic ou outro" },
-                "metodo": { "type": "string", "x-ms-summary": "Método", "description": "qr, texto ou nenhum" },
-                "atcud": { "type": "string", "x-ms-summary": "ATCUD" },
-                "mensagemQR": { "type": "string", "x-ms-summary": "Mensagem do código QR" },
-                "avisos": { "type": "array", "x-ms-summary": "Avisos", "items": { "type": "string" } },
+                "nome": {
+                  "type": "string",
+                  "x-ms-summary": "Nome"
+                },
+                "sha256": {
+                  "type": "string",
+                  "x-ms-summary": "Hash SHA-256"
+                },
+                "tamanho": {
+                  "type": "integer",
+                  "x-ms-summary": "Tamanho (bytes)"
+                },
+                "tipoFicheiro": {
+                  "type": "string",
+                  "x-ms-summary": "Tipo de ficheiro",
+                  "description": "pdf, jpeg, png, heic ou outro"
+                },
+                "metodo": {
+                  "type": "string",
+                  "x-ms-summary": "Método",
+                  "description": "qr, texto ou nenhum"
+                },
+                "atcud": {
+                  "type": "string",
+                  "x-ms-summary": "ATCUD"
+                },
+                "mensagemQR": {
+                  "type": "string",
+                  "x-ms-summary": "Mensagem do código QR"
+                },
+                "avisos": {
+                  "type": "array",
+                  "x-ms-summary": "Avisos",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "dados": {
                   "type": "object",
                   "x-ms-summary": "Dados do código QR",
                   "properties": {
-                    "nifEmitente": { "type": "string", "x-ms-summary": "NIF do emitente" },
-                    "nifAdquirente": { "type": "string", "x-ms-summary": "NIF do adquirente" },
-                    "paisAdquirente": { "type": "string", "x-ms-summary": "País do adquirente" },
-                    "tipoDocumento": { "type": "string", "x-ms-summary": "Tipo de documento" },
-                    "tipoConhecido": { "type": "boolean", "x-ms-summary": "Tipo conhecido" },
-                    "estadoDocumento": { "type": "string", "x-ms-summary": "Estado do documento" },
-                    "dataDocumento": { "type": "string", "x-ms-summary": "Data do documento" },
-                    "identificador": { "type": "string", "x-ms-summary": "Identificação do documento" },
-                    "atcud": { "type": "string", "x-ms-summary": "ATCUD (QR)" },
-                    "espacoFiscal": { "type": "string", "x-ms-summary": "Espaço fiscal" },
-                    "baseIsenta": { "type": "number", "x-ms-summary": "Base isenta" },
-                    "baseReduzida": { "type": "number", "x-ms-summary": "Base à taxa reduzida" },
-                    "ivaReduzida": { "type": "number", "x-ms-summary": "IVA à taxa reduzida" },
-                    "baseIntermedia": { "type": "number", "x-ms-summary": "Base à taxa intermédia" },
-                    "ivaIntermedia": { "type": "number", "x-ms-summary": "IVA à taxa intermédia" },
-                    "baseNormal": { "type": "number", "x-ms-summary": "Base à taxa normal" },
-                    "ivaNormal": { "type": "number", "x-ms-summary": "IVA à taxa normal" },
-                    "naoSujeito": { "type": "number", "x-ms-summary": "Não sujeito" },
-                    "impostoSelo": { "type": "number", "x-ms-summary": "Imposto do selo" },
-                    "totalImpostos": { "type": "number", "x-ms-summary": "Total de impostos" },
-                    "total": { "type": "number", "x-ms-summary": "Total do documento" },
-                    "retencao": { "type": "number", "x-ms-summary": "Retenção na fonte" },
-                    "certificado": { "type": "string", "x-ms-summary": "Número do certificado" }
+                    "nifEmitente": {
+                      "type": "string",
+                      "x-ms-summary": "NIF do emitente"
+                    },
+                    "nifAdquirente": {
+                      "type": "string",
+                      "x-ms-summary": "NIF do adquirente"
+                    },
+                    "paisAdquirente": {
+                      "type": "string",
+                      "x-ms-summary": "País do adquirente"
+                    },
+                    "tipoDocumento": {
+                      "type": "string",
+                      "x-ms-summary": "Tipo de documento"
+                    },
+                    "tipoConhecido": {
+                      "type": "boolean",
+                      "x-ms-summary": "Tipo conhecido"
+                    },
+                    "estadoDocumento": {
+                      "type": "string",
+                      "x-ms-summary": "Estado do documento"
+                    },
+                    "dataDocumento": {
+                      "type": "string",
+                      "x-ms-summary": "Data do documento"
+                    },
+                    "identificador": {
+                      "type": "string",
+                      "x-ms-summary": "Identificação do documento"
+                    },
+                    "atcud": {
+                      "type": "string",
+                      "x-ms-summary": "ATCUD (QR)"
+                    },
+                    "espacoFiscal": {
+                      "type": "string",
+                      "x-ms-summary": "Espaço fiscal"
+                    },
+                    "baseIsenta": {
+                      "type": "number",
+                      "x-ms-summary": "Base isenta"
+                    },
+                    "baseReduzida": {
+                      "type": "number",
+                      "x-ms-summary": "Base à taxa reduzida"
+                    },
+                    "ivaReduzida": {
+                      "type": "number",
+                      "x-ms-summary": "IVA à taxa reduzida"
+                    },
+                    "baseIntermedia": {
+                      "type": "number",
+                      "x-ms-summary": "Base à taxa intermédia"
+                    },
+                    "ivaIntermedia": {
+                      "type": "number",
+                      "x-ms-summary": "IVA à taxa intermédia"
+                    },
+                    "baseNormal": {
+                      "type": "number",
+                      "x-ms-summary": "Base à taxa normal"
+                    },
+                    "ivaNormal": {
+                      "type": "number",
+                      "x-ms-summary": "IVA à taxa normal"
+                    },
+                    "naoSujeito": {
+                      "type": "number",
+                      "x-ms-summary": "Não sujeito"
+                    },
+                    "impostoSelo": {
+                      "type": "number",
+                      "x-ms-summary": "Imposto do selo"
+                    },
+                    "totalImpostos": {
+                      "type": "number",
+                      "x-ms-summary": "Total de impostos"
+                    },
+                    "total": {
+                      "type": "number",
+                      "x-ms-summary": "Total do documento"
+                    },
+                    "retencao": {
+                      "type": "number",
+                      "x-ms-summary": "Retenção na fonte"
+                    },
+                    "certificado": {
+                      "type": "string",
+                      "x-ms-summary": "Número do certificado"
+                    }
                   }
+                },
+                "documentosQR": {
+                  "type": "integer",
+                  "format": "int32",
+                  "x-ms-summary": "Códigos QR fiscais no PDF",
+                  "description": "Quantos códigos QR da AT diferentes foram encontrados nas primeiras páginas do PDF. Mais de um quer dizer vários documentos no mesmo ficheiro."
                 }
               }
             }
           },
-          "400": { "description": "Corpo inválido" },
-          "401": { "description": "Chave em falta ou inválida" },
-          "413": { "description": "Ficheiro demasiado grande" }
+          "400": {
+            "description": "Corpo inválido"
+          },
+          "401": {
+            "description": "Chave em falta ou inválida"
+          },
+          "413": {
+            "description": "Ficheiro demasiado grande"
+          }
         }
       }
     },
@@ -96,7 +231,14 @@
         "responses": {
           "200": {
             "description": "Serviço disponível",
-            "schema": { "type": "object", "properties": { "estado": { "type": "string" } } }
+            "schema": {
+              "type": "object",
+              "properties": {
+                "estado": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
