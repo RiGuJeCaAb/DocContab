@@ -35,7 +35,7 @@ Screens:
                   AutoHeight: =true
                   FillPortions: =0
                   FocusedBorderThickness: =2
-                  Text: ="Escolhe um ficheiro no formulário e envia-o para o SharePoint (fluxo DocContabPoC_Enviar, com leitura do código QR) ou grava-o na coluna de ficheiro do Dataverse. O nome no SharePoint leva a data e a hora, para nunca repetir um nome (ensaio 4)."
+                  Text: ="Escolhe um ficheiro e envia-o para o SharePoint (fluxo DocContabPoC_Enviar, com leitura do código QR) ou grava-o na coluna de ficheiro do Dataverse. O nome no SharePoint leva a data e a hora, para nunca repetir um nome (ensaio 4)."
                   Width: =Parent.Width - 48
             - lblPocPasta:
                 Control: Label@2.5.1
@@ -85,6 +85,87 @@ Screens:
                         Refresh('Provas de ficheiro')
                     )
                   Width: =Min(Parent.Width - 48, 640)
+                Children:
+                  - crdPocFicheiro:
+                      Control: TypedDataCard@1.0.8
+                      Variant: FileEdit
+                      IsLocked: true
+                      Properties:
+                        BorderColor: =RGBA(200, 205, 212, 1)
+                        DataField: ="dcont_ficheiro"
+                        Default: |-
+                          =If(!IsBlank(ThisItem.'Ficheiro (Dataverse)'.FileName), Table({DisplayName: ThisItem.'Ficheiro (Dataverse)'.FileName, Value: ThisItem.'Ficheiro (Dataverse)'.Value}), Blank())
+                        DisplayName: =DataSourceInfo([@'Provas de ficheiro'],DataSourceInfo.DisplayName,dcont_ficheiro)
+                        Required: =false
+                        Update: =attPocFicheiro.Attachments
+                        Width: =Parent.Width
+                        X: =0
+                        Y: =0
+                      Children:
+                        - lblPocCartao:
+                            Control: Text@0.0.51
+                            MetadataKey: FieldName
+                            Properties:
+                              Height: =30
+                              Text: ="Ficheiro a enviar (um de cada vez, até 110 MB)"
+                              Weight: ='TextCanvas.Weight'.Semibold
+                              Width: =Parent.Width - 24
+                              Wrap: =false
+                              X: =0
+                              Y: =4
+                        - attPocFicheiro:
+                            Control: Attachments@2.3.0
+                            MetadataKey: FieldValue
+                            Properties:
+                              AddAttachmentText: ="Anexar ficheiro"
+                              BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)
+                              BorderThickness: =1
+                              Color: =RGBA(36, 36, 36, 1)
+                              DisplayMode: =Parent.DisplayMode
+                              Fill: =RGBA(255, 255, 255, 1)
+                              FocusedBorderThickness: =2
+                              Height: =150
+                              HoverFill: =RGBA(240, 244, 250, 1)
+                              ItemColor: =RGBA(36, 36, 36, 1)
+                              ItemFill: =RGBA(232, 240, 252, 1)
+                              ItemHoverFill: =RGBA(214, 228, 248, 1)
+                              Items: =Parent.Default
+                              MaxAttachmentSize: =110
+                              MaxAttachments: =1
+                              MaxAttachmentsText: ="Um ficheiro de cada vez. Remove este para escolher outro."
+                              NoAttachmentsText: ="Arrasta um ficheiro para aqui ou carrega em Anexar ficheiro."
+                              PaddingBottom: =12
+                              PaddingLeft: =12
+                              PaddingRight: =12
+                              PaddingTop: =12
+                              PressedColor: =RGBA(255, 255, 255, 1)
+                              PressedFill: =RGBA(0, 95, 184, 1)
+                              Tooltip: ="Ficheiro a enviar no ensaio"
+                              Width: =Parent.Width - 24
+                              X: =0
+                              Y: =lblPocCartao.Y + lblPocCartao.Height + 4
+                        - lblPocCartaoErro:
+                            Control: Text@0.0.51
+                            MetadataKey: ErrorMessage
+                            Properties:
+                              Height: =10
+                              Size: =12
+                              Text: =Parent.Error
+                              Visible: =Parent.DisplayMode=DisplayMode.Edit
+                              Width: =Parent.Width - 24
+                              X: =0
+                              Y: =attPocFicheiro.Y + attPocFicheiro.Height
+                        - lblPocCartaoObrig:
+                            Control: Text@0.0.51
+                            MetadataKey: FieldRequired
+                            Properties:
+                              Align: ='TextCanvas.Align'.Center
+                              Height: =lblPocCartao.Height
+                              Text: ="*"
+                              Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
+                              Width: =30
+                              Wrap: =false
+                              Y: =lblPocCartao.Y
             - conPocBotoes:
                 Control: GroupContainer@1.5.0
                 Variant: AutoLayout
